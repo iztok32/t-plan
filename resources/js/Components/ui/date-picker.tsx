@@ -17,6 +17,8 @@ interface DatePickerProps {
     className?: string
     disabled?: boolean
     clearable?: boolean
+    fromYear?: number
+    toYear?: number
 }
 
 export function DatePicker({
@@ -26,6 +28,8 @@ export function DatePicker({
     className,
     disabled,
     clearable = true,
+    fromYear = 2000,
+    toYear = 2050,
 }: DatePickerProps) {
     const [open, setOpen] = React.useState(false)
 
@@ -81,8 +85,8 @@ export function DatePicker({
                     onSelect={handleSelect}
                     defaultMonth={selected}
                     captionLayout="dropdown"
-                    fromYear={2000}
-                    toYear={2050}
+                    fromYear={fromYear}
+                    toYear={toYear}
                     initialFocus
                 />
             </PopoverContent>

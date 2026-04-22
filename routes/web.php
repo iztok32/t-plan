@@ -105,8 +105,24 @@ Route::middleware('auth')->group(function () {
     Route::get('user/config', [\App\Http\Controllers\UserConfigController::class, 'show'])->name('user.config.show');
     Route::post('user/config', [\App\Http\Controllers\UserConfigController::class, 'update'])->name('user.config.update');
     Route::post('user/config/batch', [\App\Http\Controllers\UserConfigController::class, 'updateBatch'])->name('user.config.batch');
+
+    // Employee module
+    Route::middleware('permission:employee-list.view')->group(function () {
+        Route::get('employee-list', [\App\Http\Controllers\Employee\EmployeeListController::class, 'index'])->name('employee-list.index');
+    });
+    Route::middleware('permission:employee-list.create')->group(function () {
+        Route::post('employee-list', [\App\Http\Controllers\Employee\EmployeeListController::class, 'store'])->name('employee-list.store');
+    });
+    Route::middleware('permission:employee-list.edit')->group(function () {
+        Route::put('employee-list/{employee}', [\App\Http\Controllers\Employee\EmployeeListController::class, 'update'])->name('employee-list.update');
+        Route::patch('employee-list/{employee}', [\App\Http\Controllers\Employee\EmployeeListController::class, 'update']);
+    });
+    Route::middleware('permission:employee-list.delete')->group(function () {
+        Route::delete('employee-list/{employee}', [\App\Http\Controllers\Employee\EmployeeListController::class, 'destroy'])->name('employee-list.destroy');
+    });
 });
 
 require __DIR__.'/auth.php';
+require __DIR__.'/codebook.php';
 
 Route::post('/locale', \App\Http\Controllers\LocaleController::class)->name('locale.update');

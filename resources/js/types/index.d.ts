@@ -49,6 +49,36 @@ export interface Article {
     gallery: ArticleMedia[];
 }
 
+export interface Employee {
+    id: number;
+    employee_number: string;
+    first_name: string;
+    last_name: string;
+    full_name: string;
+    gender?: 'm' | 'f' | null;
+    date_of_birth?: string | null;
+    place_of_birth?: string | null;
+    emso?: string | null;
+    tax_number?: string | null;
+    email?: string | null;
+    phone?: string | null;
+    address?: string | null;
+    city?: string | null;
+    postal_code?: string | null;
+    country?: string | null;
+    department_id?: number | null;
+    department_name?: string | null;
+    job_title_id?: number | null;
+    job_title_name?: string | null;
+    employment_type: 'full_time' | 'part_time' | 'contract' | 'temporary' | 'other';
+    employment_start_date?: string | null;
+    employment_end_date?: string | null;
+    notes?: string | null;
+    is_active: boolean;
+    created_at: string;
+    deleted_at?: string | null;
+}
+
 export interface NavigationItem {
     id: number;
     parent_id?: number | null;
