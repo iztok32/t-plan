@@ -124,5 +124,7 @@ Route::middleware('auth')->group(function () {
 
 require __DIR__.'/auth.php';
 require __DIR__.'/codebook.php';
+require __DIR__.'/job-planning.php';
+require __DIR__.'/equipment.php';
 
 Route::post('/locale', \App\Http\Controllers\LocaleController::class)->name('locale.update');

@@ -49,6 +49,40 @@ export interface Article {
     gallery: ArticleMedia[];
 }
 
+export type TaskStatus = 'draft' | 'open' | 'in_progress' | 'on_hold' | 'completed' | 'cancelled';
+export type TaskPriority = 'low' | 'normal' | 'high' | 'urgent';
+
+export interface Project {
+    id: number;
+    name: string;
+    description?: string | null;
+    is_system: boolean;
+    is_active: boolean;
+    tasks_count?: number;
+    deleted_at?: string | null;
+}
+
+export interface Task {
+    id: number;
+    parent_id?: number | null;
+    project_id?: number | null;
+    project_name?: string | null;
+    title: string;
+    description?: string | null;
+    status: TaskStatus;
+    priority: TaskPriority;
+    assigned_to?: number | null;
+    assignee_name?: string | null;
+    created_by?: number | null;
+    due_date?: string | null;
+    completed_at?: string | null;
+    sort_order: number;
+    is_active: boolean;
+    created_at: string;
+    deleted_at?: string | null;
+    children?: Task[];
+}
+
 export interface Employee {
     id: number;
     employee_number: string;
@@ -73,6 +107,48 @@ export interface Employee {
     employment_type: 'full_time' | 'part_time' | 'contract' | 'temporary' | 'other';
     employment_start_date?: string | null;
     employment_end_date?: string | null;
+    notes?: string | null;
+    is_active: boolean;
+    created_at: string;
+    deleted_at?: string | null;
+}
+
+export type EquipmentStatus = 'active' | 'inactive' | 'in_repair' | 'decommissioned';
+
+export interface EquipmentCategory {
+    id: number;
+    name: string;
+    slug: string;
+    is_active: boolean;
+}
+
+export interface EquipmentType {
+    id: number;
+    category_id: number;
+    category_name?: string;
+    name: string;
+    description?: string | null;
+    sort_order: number;
+    is_active: boolean;
+    equipment_count?: number;
+    deleted_at?: string | null;
+}
+
+export interface EquipmentItem {
+    id: number;
+    equipment_category_id: number;
+    equipment_type_id?: number | null;
+    type_name?: string | null;
+    name: string;
+    registration_number?: string | null;
+    serial_number?: string | null;
+    manufacturer?: string | null;
+    model?: string | null;
+    year_of_manufacture?: number | null;
+    first_registration_date?: string | null;
+    purchase_date?: string | null;
+    purchase_price?: number | null;
+    status: EquipmentStatus;
     notes?: string | null;
     is_active: boolean;
     created_at: string;
