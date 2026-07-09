@@ -13,6 +13,7 @@ class Employee extends Model implements AuditableContract
     use HasFactory, SoftDeletes, Auditable;
 
     protected $fillable = [
+        'user_id',
         'employee_number',
         'first_name',
         'last_name',
@@ -44,6 +45,21 @@ class Employee extends Model implements AuditableContract
     public function jobTitle()
     {
         return $this->belongsTo(JobTitle::class);
+    }
+
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function attendanceDays()
+    {
+        return $this->hasMany(AttendanceDay::class);
+    }
+
+    public function attendanceMonths()
+    {
+        return $this->hasMany(AttendanceMonth::class);
     }
 
     protected function casts(): array

@@ -106,6 +106,10 @@ Route::middleware('auth')->group(function () {
     Route::post('user/config', [\App\Http\Controllers\UserConfigController::class, 'update'])->name('user.config.update');
     Route::post('user/config/batch', [\App\Http\Controllers\UserConfigController::class, 'updateBatch'])->name('user.config.batch');
 
+    Route::get('attendance/status', [\App\Http\Controllers\AttendanceController::class, 'status'])->name('attendance.status');
+    Route::post('attendance/clock-in', [\App\Http\Controllers\AttendanceController::class, 'clockIn'])->name('attendance.clock-in');
+    Route::post('attendance/clock-out', [\App\Http\Controllers\AttendanceController::class, 'clockOut'])->name('attendance.clock-out');
+
     // Employee module
     Route::middleware('permission:employee-list.view')->group(function () {
         Route::get('employee-list', [\App\Http\Controllers\Employee\EmployeeListController::class, 'index'])->name('employee-list.index');
@@ -126,5 +130,6 @@ require __DIR__.'/auth.php';
 require __DIR__.'/codebook.php';
 require __DIR__.'/job-planning.php';
 require __DIR__.'/equipment.php';
+require __DIR__.'/attendance.php';
 
 Route::post('/locale', \App\Http\Controllers\LocaleController::class)->name('locale.update');

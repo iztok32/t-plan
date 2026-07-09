@@ -1,4 +1,5 @@
 import { AppSidebar } from '@/Components/app-sidebar';
+import AttendanceClock from '@/Components/AttendanceClock';
 import LanguageSwitcher from '@/Components/LanguageSwitcher';
 import ThemeToggle from '@/Components/ThemeToggle';
 import FlashMessages from '@/Components/FlashMessages';
@@ -46,6 +47,7 @@ export default function AuthenticatedLayout({
                         </Breadcrumb>
                     </div>
                     <div className="flex items-center gap-4 px-4">
+                        <AttendanceClock />
                         <ThemeToggle />
                         <LanguageSwitcher />
                     </div>

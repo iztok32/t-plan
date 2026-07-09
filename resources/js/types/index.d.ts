@@ -17,6 +17,7 @@ export interface User {
     permissions?: string[];
     config?: UserConfig;
     unread_notifications_count?: number;
+    employee_id?: number | null;
 }
 
 export interface ArticleAuthor {
@@ -152,6 +153,16 @@ export interface EquipmentItem {
     notes?: string | null;
     is_active: boolean;
     created_at: string;
+    deleted_at?: string | null;
+}
+
+export interface AttendanceIntervalType {
+    id: number;
+    name: string;
+    depends_on_id?: number | null;
+    depends_on_name?: string | null;
+    is_primary: boolean;
+    is_active: boolean;
     deleted_at?: string | null;
 }
 

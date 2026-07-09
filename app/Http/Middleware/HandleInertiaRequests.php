@@ -40,6 +40,7 @@ class HandleInertiaRequests extends Middleware
                 'user' => $user ? array_merge($user->toArray(), [
                     'permissions' => $user->permissions,
                     'config' => $user->config ?? [],
+                    'employee_id' => optional($user->employee)->id,
                     'unread_notifications_count' => \App\Models\Notification::where('type', 'portal')
                         ->where(function ($q) use ($user) {
                             $q->where('recipient_id', $user->id)

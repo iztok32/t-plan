@@ -170,8 +170,13 @@ export default function NavigationForm({ item, items, configs, fixedType, onSucc
                                 }
                             }}
                         >
-                            {/* Only show main and settings types */}
-                            {['main', 'settings'].map(type => {
+                            {/* Show every configured block (main menu blocks, settings, ...) as a possible move target */}
+                            {configs
+                                .filter(c => ['main', 'settings'].includes(c.group))
+                                .slice()
+                                .sort((a, b) => a.sort_order - b.sort_order)
+                                .map(c => c.type)
+                                .map(type => {
                                 const config = configs.find(c => c.type === type);
 
                                 // Recursively flatten all items of this type (including nested children)

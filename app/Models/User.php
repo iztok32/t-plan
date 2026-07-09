@@ -61,6 +61,11 @@ class User extends Authenticatable implements AuditableContract
         return $this->belongsToMany(Role::class);
     }
 
+    public function employee()
+    {
+        return $this->hasOne(Employee::class);
+    }
+
     public function hasRole($role)
     {
         if (is_string($role)) {
