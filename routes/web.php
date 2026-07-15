@@ -131,5 +131,7 @@ require __DIR__.'/codebook.php';
 require __DIR__.'/job-planning.php';
 require __DIR__.'/equipment.php';
 require __DIR__.'/attendance.php';
+require __DIR__.'/planning.php';
+require __DIR__.'/settings.php';
 
 Route::post('/locale', \App\Http\Controllers\LocaleController::class)->name('locale.update');

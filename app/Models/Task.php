@@ -68,6 +68,11 @@ class Task extends Model implements AuditableContract
         return $this->belongsTo(User::class, 'created_by');
     }
 
+    public function assignments()
+    {
+        return $this->hasMany(AssignmentData::class);
+    }
+
     public function scopeRoots($query)
     {
         return $query->whereNull('parent_id');

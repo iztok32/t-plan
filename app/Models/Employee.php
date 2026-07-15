@@ -62,6 +62,11 @@ class Employee extends Model implements AuditableContract
         return $this->hasMany(AttendanceMonth::class);
     }
 
+    public function assignments()
+    {
+        return $this->hasMany(AssignmentData::class);
+    }
+
     protected function casts(): array
     {
         return [

@@ -57,6 +57,11 @@ class Equipment extends Model implements AuditableContract
         return $this->belongsTo(User::class, 'created_by');
     }
 
+    public function assignments()
+    {
+        return $this->hasMany(AssignmentData::class);
+    }
+
     public function scopeActive($query)
     {
         return $query->where('is_active', true);
