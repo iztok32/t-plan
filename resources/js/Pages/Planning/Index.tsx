@@ -310,7 +310,7 @@ export default function Index({ assignments, employees, equipment, tasks, filter
                                         onMouseDown={e => startDrag(e, item.assignment, 'move')}
                                         title={`${item.assignment.task_title} (${format(new Date(item.assignment.planned_start), 'HH:mm')}–${format(new Date(item.assignment.planned_end), 'HH:mm')})`}
                                         className={cn(
-                                            'absolute text-xs text-left rounded truncate text-white shadow-sm group',
+                                            'absolute text-xs text-left rounded truncate text-white shadow-xs group',
                                             canEdit ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer',
                                             isDragging ? 'opacity-90 ring-2 ring-white z-10' : 'hover:opacity-90',
                                         )}
@@ -381,7 +381,7 @@ export default function Index({ assignments, employees, equipment, tasks, filter
                                         onClick={() => setResourceType(rt)}
                                         className={cn(
                                             'px-3 py-1.5 text-sm rounded-md transition-colors font-medium',
-                                            filters.resource_type === rt ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground',
+                                            filters.resource_type === rt ? 'bg-background text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground',
                                         )}
                                     >
                                         {rt === 'employee' ? t('Zaposleni') : rt === 'equipment' ? t('Oprema') : t('Vsi')}

@@ -306,7 +306,7 @@ export default function Index({ items, groups, configs }: Props) {
                             <div className="flex items-center gap-2">
                                 <input
                                     autoFocus
-                                    className="text-lg font-semibold bg-transparent border-b border-primary focus:outline-none"
+                                    className="text-lg font-semibold bg-transparent border-b border-primary focus:outline-hidden"
                                     value={titleValue}
                                     onChange={(e) => setTitleValue(e.target.value)}
                                     onBlur={saveTitle}

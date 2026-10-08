@@ -87,7 +87,7 @@ export default function ForgotPassword({ status }: { status?: string }) {
                     </CardContent>
                 </Card>
 
-                <div className="px-6 text-center text-sm text-balance text-muted-foreground [&_a]:underline [&_a]:underline-offset-4 hover:[&_a]:text-primary">
+                <div className="px-6 text-center text-sm text-balance text-muted-foreground [&_a]:underline [&_a]:underline-offset-4 [&_a]:hover:text-primary">
                     {t('By clicking continue, you agree to our')} <a href="#">{t('Terms of Service')}</a>{' '}
                     {t('and')} <a href="#">{t('Privacy Policy')}</a>.
                 </div>

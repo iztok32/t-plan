@@ -212,7 +212,7 @@ export default function ArticleForm({ article, onSuccess }: ArticleFormProps) {
                             />
                             <button
                                 type="button"
-                                className="absolute top-2 right-2 bg-background/90 rounded-full p-1 shadow hover:bg-destructive hover:text-destructive-foreground transition-colors"
+                                className="absolute top-2 right-2 bg-background/90 rounded-full p-1 shadow-sm hover:bg-destructive hover:text-destructive-foreground transition-colors"
                                 onClick={e => {
                                     e.stopPropagation()
                                     setFeaturedPreview('')

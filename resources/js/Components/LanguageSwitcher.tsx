@@ -33,13 +33,13 @@ export default function LanguageSwitcher() {
                 <span className="inline-flex rounded-md">
                     <button
                         type="button"
-                        className="inline-flex items-center rounded-md border border-transparent bg-white dark:bg-gray-800 px-3 py-2 text-sm font-medium leading-4 text-gray-500 dark:text-gray-400 transition duration-150 ease-in-out hover:text-gray-700 dark:hover:text-gray-300 focus:outline-none uppercase"
+                        className="inline-flex items-center rounded-md border border-transparent bg-white dark:bg-gray-800 px-3 py-2 text-sm font-medium leading-4 text-gray-500 dark:text-gray-400 transition duration-150 ease-in-out hover:text-gray-700 dark:hover:text-gray-300 focus:outline-hidden uppercase"
                     >
                         {flagImages[locale] && (
                             <img
                                 src={flagImages[locale]}
                                 alt={locale}
-                                className="me-2 h-3 w-5 object-cover shadow-sm"
+                                className="me-2 h-3 w-5 object-cover shadow-xs"
                             />
                         )}
                         {locale}
@@ -64,7 +64,7 @@ export default function LanguageSwitcher() {
                     <button
                         key={lang}
                         onClick={() => switchLanguage(lang)}
-                        className={`flex w-full items-center px-4 py-2 text-start text-sm leading-5 text-gray-700 dark:text-gray-300 transition duration-150 ease-in-out hover:bg-gray-100 dark:hover:bg-gray-700 focus:bg-gray-100 dark:focus:bg-gray-700 focus:outline-none ${
+                        className={`flex w-full items-center px-4 py-2 text-start text-sm leading-5 text-gray-700 dark:text-gray-300 transition duration-150 ease-in-out hover:bg-gray-100 dark:hover:bg-gray-700 focus:bg-gray-100 dark:focus:bg-gray-700 focus:outline-hidden ${
                             locale === lang ? 'bg-gray-50 dark:bg-gray-800 font-bold' : ''
                         }`}
                     >
@@ -72,7 +72,7 @@ export default function LanguageSwitcher() {
                             <img
                                 src={flagImages[lang]}
                                 alt={lang}
-                                className="me-3 h-3 w-5 object-cover shadow-sm"
+                                className="me-3 h-3 w-5 object-cover shadow-xs"
                             />
                         )}
                         {languageNames[lang] || lang.toUpperCase()}

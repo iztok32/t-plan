@@ -103,7 +103,7 @@ export default function Login({ status, canResetPassword }: { status?: string, c
                         onChange={(e) =>
                           setData('remember', e.target.checked)
                         }
-                        className="rounded border-gray-300 text-indigo-600 shadow-sm focus:ring-indigo-500"
+                        className="rounded border-gray-300 text-indigo-600 shadow-xs focus:ring-indigo-500"
                       />
                       <span className="ms-2 text-sm text-gray-600">
                         {t('Remember me')}
@@ -131,7 +131,7 @@ export default function Login({ status, canResetPassword }: { status?: string, c
               </div>
             </CardContent>
           </Card>
-          <div className="text-balance text-center text-xs text-muted-foreground [&_a]:underline [&_a]:underline-offset-4 hover:[&_a]:text-primary">
+          <div className="text-balance text-center text-xs text-muted-foreground [&_a]:underline [&_a]:underline-offset-4 [&_a]:hover:text-primary">
             {t('By clicking continue, you agree to our')} <a href="#">{t('Terms of Service')}</a>{" "}
             {t('and')} <a href="#">{t('Privacy Policy')}</a>.
           </div>
