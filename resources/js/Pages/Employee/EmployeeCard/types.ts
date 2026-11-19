@@ -52,10 +52,60 @@ export interface Contract {
     notes: string | null;
 }
 
+export interface Attachment {
+    id: number;
+    name: string;
+    size: number;
+    url: string;
+}
+
+/** Skupna polja za zapise s prilogo. */
+export interface WithAttachment {
+    attachment: Attachment | null;
+    /** Nova datoteka za nalaganje. */
+    file: File | null;
+    remove_file: boolean;
+}
+
+export interface Education {
+    id: number | null;
+    key?: string;
+    degree_level: string;
+    institution: string | null;
+    field_of_study: string | null;
+}
+
+export interface Qualification extends WithAttachment {
+    id: number | null;
+    key?: string;
+    title: string;
+    issuer: string | null;
+    issued_at: string | null;
+    expires_at: string | null;
+    notes: string | null;
+}
+
+export interface CompetencesSection {
+    education: Education[];
+    qualifications: Qualification[];
+}
+
+export interface EmployeeDocument extends WithAttachment {
+    id: number | null;
+    key?: string;
+    document_type_id: number | null;
+    title: string;
+    valid_from: string;
+    valid_to: string | null;
+    notes: string | null;
+}
+
 export interface CardSections {
     basic: BasicSection;
     personal?: PersonalSection;
     contracts?: Contract[];
+    competences?: CompetencesSection;
+    documents?: EmployeeDocument[];
 }
 
 export type SectionKey = keyof CardSections;
@@ -67,6 +117,9 @@ export interface CardOptions {
     jobTitles: Option[];
     countries: CountryOption[];
     contractTypes: { value: ContractType; label: string }[];
+    educationLevels: { value: string; label: string }[];
+    documentTypes: Option[];
+    expiryWarningDays: number;
 }
 
 export interface CardEmployee {

@@ -49,9 +49,10 @@ interface Props {
     entries: CodebookEntry[];
     routePrefix: string;         // npr. 'codebook-departments'
     permissionPrefix: string;    // npr. 'codebook-departments'
+    countLabel?: string;         // naslov stolpca s številom uporab (privzeto 'Employees')
 }
 
-export default function CodebookPage({ title, entries, routePrefix, permissionPrefix }: Props) {
+export default function CodebookPage({ title, entries, routePrefix, permissionPrefix, countLabel }: Props) {
     const { t } = useTranslation();
     const { auth } = usePage<PageProps>().props;
     const perms = auth.user?.permissions || [];
@@ -152,7 +153,7 @@ export default function CodebookPage({ title, entries, routePrefix, permissionPr
                                 <TableRow>
                                     <TableHead>{t('Name')}</TableHead>
                                     <TableHead>{t('Description')}</TableHead>
-                                    <TableHead className="w-24 text-center">{t('Employees')}</TableHead>
+                                    <TableHead className="w-24 text-center">{countLabel ?? t('Employees')}</TableHead>
                                     <TableHead className="w-24">{t('Status')}</TableHead>
                                     <TableHead className="text-right w-24">{t('Actions')}</TableHead>
                                 </TableRow>

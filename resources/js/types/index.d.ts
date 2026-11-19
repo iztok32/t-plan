@@ -97,6 +97,18 @@ export interface Employee {
     job_title_name?: string | null;
     contract_type?: ContractType | null;
     is_active: boolean;
+    /** Število pretečenih in kmalu potekajočih veljavnosti (pogodbe, certifikati, dokumenti). */
+    alerts: { expired: number; expiring: number };
+}
+
+export interface ExpiryItem {
+    employee_id: number;
+    employee_name: string;
+    kind: 'contract' | 'qualification' | 'document';
+    title: string;
+    date: string;
+    days_left: number;
+    status: 'expired' | 'expiring';
 }
 
 export type EquipmentStatus = 'active' | 'inactive' | 'in_repair' | 'decommissioned';

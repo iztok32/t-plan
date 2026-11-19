@@ -7,15 +7,17 @@ use App\Http\Requests\Employee\StoreEmployeeRequest;
 use App\Models\Department;
 use App\Models\Employee;
 use App\Models\JobTitle;
+use App\Services\EmployeeExpiryService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
 class EmployeeListController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request, EmployeeExpiryService $expiry)
     {
         $showInactive = $request->boolean('show_inactive', false);
         $canViewContracts = $request->user()->hasPermission('employee-contracts.view');
+        $alerts = $expiry->items($request->user())->groupBy('employee_id');
 
         $query = Employee::with(['department', 'jobTitle'])
             ->when($canViewContracts, fn ($q) => $q->with('currentContract'))
@@ -36,6 +38,10 @@ class EmployeeListController extends Controller
             'job_title_name' => $e->jobTitle?->name,
             'contract_type' => $canViewContracts ? $e->currentContract?->type->value : null,
             'is_active' => $e->is_active,
+            'alerts' => [
+                'expired' => $alerts->get($e->id)?->where('status', EmployeeExpiryService::EXPIRED)->count() ?? 0,
+                'expiring' => $alerts->get($e->id)?->where('status', EmployeeExpiryService::EXPIRING)->count() ?? 0,
+            ],
         ]);
 
         return Inertia::render('Employee/EmployeeList/Index', [

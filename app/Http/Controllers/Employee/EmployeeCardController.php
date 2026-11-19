@@ -3,19 +3,29 @@
 namespace App\Http\Controllers\Employee;
 
 use App\Enums\ContractType;
+use App\Enums\EducationLevel;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Employee\SaveEmployeeCardRequest;
 use App\Models\Country;
 use App\Models\Department;
+use App\Models\DocumentType;
 use App\Models\Employee;
 use App\Models\EmployeeAddress;
 use App\Models\EmployeeContract;
+use App\Models\EmployeeDocument;
+use App\Models\EmployeeEducation;
+use App\Models\EmployeeQualification;
 use App\Models\JobTitle;
+use App\Services\EmployeeExpiryService;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
+use Spatie\MediaLibrary\HasMedia;
 
 /**
  * Kartica zaposlenega. Sklopi z občutljivimi podatki se odjemalcu pošljejo
@@ -23,6 +33,8 @@ use Inertia\Response;
  */
 class EmployeeCardController extends Controller
 {
+    public function __construct(private readonly EmployeeExpiryService $expiry) {}
+
     public function show(Request $request, Employee $employee): Response
     {
         $user = $request->user();
@@ -32,6 +44,8 @@ class EmployeeCardController extends Controller
             'basic' => ['view' => true, 'edit' => $can('employee-list.edit')],
             'personal' => ['view' => $can('employee-personal.view'), 'edit' => $can('employee-personal.view') && $can('employee-personal.edit')],
             'contracts' => ['view' => $can('employee-contracts.view'), 'edit' => $can('employee-contracts.view') && $can('employee-contracts.edit')],
+            'competences' => ['view' => true, 'edit' => $can('employee-list.edit')],
+            'documents' => ['view' => $can('employee-documents.view'), 'edit' => $can('employee-documents.view') && $can('employee-documents.edit')],
         ];
 
         $employee->load(['department:id,name', 'jobTitle:id,name']);
@@ -42,6 +56,10 @@ class EmployeeCardController extends Controller
         }
         if ($permissions['contracts']['view']) {
             $sections['contracts'] = $this->contractsData($employee);
+        }
+        $sections['competences'] = $this->competencesData($employee);
+        if ($permissions['documents']['view']) {
+            $sections['documents'] = $this->documentsData($employee);
         }
 
         return Inertia::render('Employee/EmployeeCard/Show', [
@@ -60,6 +78,11 @@ class EmployeeCardController extends Controller
                 'jobTitles' => JobTitle::active()->orderBy('name')->get(['id', 'name']),
                 'countries' => $permissions['personal']['view'] ? Country::active()->ordered()->get(['id', 'code', 'name']) : [],
                 'contractTypes' => ContractType::options(),
+                'educationLevels' => EducationLevel::options(),
+                'documentTypes' => $permissions['documents']['view']
+                    ? DocumentType::active()->orderBy('name')->get(['id', 'name'])
+                    : [],
+                'expiryWarningDays' => $this->expiry->warningDays(),
             ],
         ]);
     }
@@ -77,6 +100,13 @@ class EmployeeCardController extends Controller
             }
             if (array_key_exists('contracts', $validated)) {
                 $this->saveContracts($employee, $validated['contracts']);
+            }
+            if (isset($validated['competences'])) {
+                $this->syncRows($employee->education(), $validated['competences']['education'], ['degree_level', 'institution', 'field_of_study']);
+                $this->syncRows($employee->qualifications(), $validated['competences']['qualifications'], ['title', 'issuer', 'issued_at', 'expires_at', 'notes'], withAttachment: true);
+            }
+            if (array_key_exists('documents', $validated)) {
+                $this->syncRows($employee->documents(), $validated['documents'], ['document_type_id', 'title', 'valid_from', 'valid_to', 'notes'], withAttachment: true);
             }
         });
 
@@ -141,6 +171,86 @@ class EmployeeCardController extends Controller
         }
 
         $employee->contracts()->whereNotIn('id', $keepIds)->get()->each->delete();
+    }
+
+    /**
+     * Sinhronizira seznam zapisov: posodobi obstoječe, doda nove in izbriše manjkajoče.
+     * Pri zapisih s prilogo naloži novo datoteko ali odstrani obstoječo.
+     *
+     * @param  HasMany<Model, Employee>  $relation
+     * @param  list<string>  $fields
+     */
+    private function syncRows(HasMany $relation, array $rows, array $fields, bool $withAttachment = false): void
+    {
+        $keepIds = [];
+        foreach ($rows as $data) {
+            $values = collect($data)->only($fields)->all();
+            $model = ! empty($data['id'])
+                ? tap($relation->clone()->findOrFail($data['id']))->update($values)
+                : $relation->create($values);
+            $keepIds[] = $model->id;
+
+            if ($withAttachment) {
+                if (($data['file'] ?? null) instanceof UploadedFile) {
+                    $model->addMedia($data['file'])->toMediaCollection(EmployeeDocument::ATTACHMENT_COLLECTION);
+                } elseif (! empty($data['remove_file'])) {
+                    $model->clearMediaCollection(EmployeeDocument::ATTACHMENT_COLLECTION);
+                }
+            }
+        }
+
+        $relation->clone()->whereNotIn('id', $keepIds)->get()->each->delete();
+    }
+
+    /** @return array{id: int, name: string, size: int, url: string}|null */
+    private function attachmentData(Employee $employee, HasMedia $model): ?array
+    {
+        $media = $model->attachment();
+
+        return $media ? [
+            'id' => $media->id,
+            'name' => $media->file_name,
+            'size' => $media->size,
+            'url' => route('employee-list.files.show', [$employee, $media]),
+        ] : null;
+    }
+
+    private function competencesData(Employee $e): array
+    {
+        return [
+            'education' => $e->education->map(fn (EmployeeEducation $ed) => [
+                'id' => $ed->id,
+                'degree_level' => $ed->degree_level->value,
+                'institution' => $ed->institution,
+                'field_of_study' => $ed->field_of_study,
+            ])->values()->all(),
+            'qualifications' => $e->qualifications()->with('media')->get()->map(fn (EmployeeQualification $q) => [
+                'id' => $q->id,
+                'title' => $q->title,
+                'issuer' => $q->issuer,
+                'issued_at' => $q->issued_at?->toDateString(),
+                'expires_at' => $q->expires_at?->toDateString(),
+                'notes' => $q->notes,
+                'attachment' => $this->attachmentData($e, $q),
+                'file' => null,
+                'remove_file' => false,
+            ])->values()->all(),
+        ];
+    }
+
+    private function documentsData(Employee $e): array
+    {
+        return $e->documents()->with('media')->get()->map(fn (EmployeeDocument $d) => [
+            'id' => $d->id,
+            'document_type_id' => $d->document_type_id,
+            'title' => $d->title,
+            'valid_from' => $d->valid_from->toDateString(),
+            'valid_to' => $d->valid_to?->toDateString(),
+            'notes' => $d->notes,
+            'attachment' => $this->attachmentData($e, $d),
+            'file' => null,
+            'remove_file' => false,
+        ])->values()->all();
     }
 
     private function basicData(Employee $e): array

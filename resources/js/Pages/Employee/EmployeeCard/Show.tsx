@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { ArrowLeft, Briefcase, IdCard, Save, Undo2, User } from 'lucide-react';
+import { ArrowLeft, Briefcase, FileText, GraduationCap, IdCard, Save, Undo2, User } from 'lucide-react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
@@ -10,6 +10,8 @@ import { useTranslation } from '@/lib/i18n';
 import BasicTab from './Partials/BasicTab';
 import PersonalTab from './Partials/PersonalTab';
 import ContractsTab from './Partials/ContractsTab';
+import CompetencesTab from './Partials/CompetencesTab';
+import DocumentsTab from './Partials/DocumentsTab';
 import type {
     CardEmployee,
     CardErrors,
@@ -30,11 +32,17 @@ const TABS: { key: SectionKey; label: string; icon: typeof User }[] = [
     { key: 'basic', label: 'Basic information', icon: User },
     { key: 'personal', label: 'Personal data', icon: IdCard },
     { key: 'contracts', label: 'Employment', icon: Briefcase },
+    { key: 'competences', label: 'Competences', icon: GraduationCap },
+    { key: 'documents', label: 'Documents', icon: FileText },
 ];
 
-/** Primerjava brez polj, ki služijo le prikazu (ključ novih pogodb). */
+/** Primerjava brez polj, ki služijo le prikazu (ključ novih zapisov); datoteke po imenu in velikosti. */
 const serialize = (value: unknown) =>
-    JSON.stringify(value, (k, v) => (k === 'key' ? undefined : v));
+    JSON.stringify(value, (k, v) => {
+        if (k === 'key') return undefined;
+        if (v instanceof File) return `file:${v.name}:${v.size}:${v.lastModified}`;
+        return v;
+    });
 
 export default function Show({ employee, sections, permissions, options }: Props) {
     const { t } = useTranslation();
@@ -75,14 +83,16 @@ export default function Show({ employee, sections, permissions, options }: Props
         form.setData((prev) => ({ ...prev, [key]: value }));
 
     const save = () => {
+        // Pri prilogah Inertia pošlje multipart/form-data, ki ga Laravel sprejme le prek POST,
+        // zato metodo PUT podamo z _method. _sections pove, kateri sklopi so poslani.
         form.transform((data) => {
-            const payload: Partial<CardSections> = {};
+            const payload: Record<string, unknown> = { _method: 'put', _sections: dirtySections };
             dirtySections.forEach((key) => {
-                (payload as Record<string, unknown>)[key] = data[key];
+                payload[key] = data[key];
             });
-            return payload as CardSections;
+            return payload as unknown as CardSections;
         });
-        form.put(route('employee-list.update', employee.id), {
+        form.post(route('employee-list.update', employee.id), {
             preserveScroll: true,
             onSuccess: (page) => {
                 const fresh = (page.props as unknown as Props).sections;
@@ -186,6 +196,28 @@ export default function Show({ employee, sections, permissions, options }: Props
                                         onChange={(v) => setSection('contracts', v)}
                                         errors={errors}
                                         readOnly={!permissions.contracts.edit}
+                                        options={options}
+                                    />
+                                </TabsContent>
+                            )}
+                            {form.data.competences && (
+                                <TabsContent value="competences" className="mt-0">
+                                    <CompetencesTab
+                                        value={form.data.competences}
+                                        onChange={(v) => setSection('competences', v)}
+                                        errors={errors}
+                                        readOnly={!permissions.competences.edit}
+                                        options={options}
+                                    />
+                                </TabsContent>
+                            )}
+                            {form.data.documents && (
+                                <TabsContent value="documents" className="mt-0">
+                                    <DocumentsTab
+                                        value={form.data.documents}
+                                        onChange={(v) => setSection('documents', v)}
+                                        errors={errors}
+                                        readOnly={!permissions.documents.edit}
                                         options={options}
                                     />
                                 </TabsContent>

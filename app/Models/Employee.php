@@ -96,6 +96,21 @@ class Employee extends Model implements AuditableContract
         );
     }
 
+    public function education(): HasMany
+    {
+        return $this->hasMany(EmployeeEducation::class)->orderBy('id');
+    }
+
+    public function qualifications(): HasMany
+    {
+        return $this->hasMany(EmployeeQualification::class)->orderByRaw('expires_at is null')->orderBy('expires_at');
+    }
+
+    public function documents(): HasMany
+    {
+        return $this->hasMany(EmployeeDocument::class)->orderByDesc('valid_from');
+    }
+
     public function attendanceDays(): HasMany
     {
         return $this->hasMany(AttendanceDay::class);

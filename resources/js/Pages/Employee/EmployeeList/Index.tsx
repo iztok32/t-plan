@@ -22,7 +22,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/Components/ui/dialog';
-import { Plus, Edit2, Trash2, Search, Check, X, UserX } from 'lucide-react';
+import { Plus, Edit2, Trash2, Search, Check, X, UserX, AlertTriangle, Clock } from 'lucide-react';
 import { PageProps } from '@/types';
 import { Employee } from '@/types';
 import CreateEmployeeDialog from './Partials/CreateEmployeeDialog';
@@ -145,6 +145,7 @@ export default function Index({ employees, showInactive, canViewContracts, depar
                                     <TableHead>{t('Job Title')}</TableHead>
                                     {canViewContracts && <TableHead>{t('Contract type')}</TableHead>}
                                     <TableHead>{t('Phone')}</TableHead>
+                                    <TableHead>{t('Alerts')}</TableHead>
                                     <TableHead>{t('Status')}</TableHead>
                                     <TableHead className="text-right">{t('Actions')}</TableHead>
                                 </TableRow>
@@ -188,6 +189,25 @@ export default function Index({ employees, showInactive, canViewContracts, depar
                                                 {employee.phone ?? <span className="text-muted-foreground">—</span>}
                                             </TableCell>
                                             <TableCell>
+                                                <div className="flex flex-wrap gap-1">
+                                                    {employee.alerts.expired > 0 && (
+                                                        <Badge variant="destructive" className="gap-1" title={t('Expired')}>
+                                                            <AlertTriangle className="h-3 w-3" />
+                                                            {employee.alerts.expired}
+                                                        </Badge>
+                                                    )}
+                                                    {employee.alerts.expiring > 0 && (
+                                                        <Badge variant="outline" className="gap-1" title={t('Expiring soon')}>
+                                                            <Clock className="h-3 w-3" />
+                                                            {employee.alerts.expiring}
+                                                        </Badge>
+                                                    )}
+                                                    {employee.alerts.expired + employee.alerts.expiring === 0 && (
+                                                        <span className="text-muted-foreground">—</span>
+                                                    )}
+                                                </div>
+                                            </TableCell>
+                                            <TableCell>
                                                 {employee.is_active ? (
                                                     <Badge variant="default" className="gap-1">
                                                         <Check className="h-3 w-3" />
@@ -224,7 +244,7 @@ export default function Index({ employees, showInactive, canViewContracts, depar
                                     ))
                                 ) : (
                                     <TableRow>
-                                        <TableCell colSpan={canViewContracts ? 8 : 7} className="text-center py-10 text-muted-foreground">
+                                        <TableCell colSpan={canViewContracts ? 9 : 8} className="text-center py-10 text-muted-foreground">
                                             {searchQuery
                                                 ? t('No employees match your search.')
                                                 : t('No employees found.')}

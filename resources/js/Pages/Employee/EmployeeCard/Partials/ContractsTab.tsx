@@ -1,36 +1,13 @@
-import { differenceInCalendarDays, format } from 'date-fns';
+import { format } from 'date-fns';
 import { Plus, Trash2 } from 'lucide-react';
-import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardHeader } from '@/Components/ui/card';
 import { DatePicker } from '@/Components/ui/date-picker';
 import { useTranslation } from '@/lib/i18n';
+import { ExpiryBadge } from './ExpiryBadge';
 import { Field, NumberInput, OptionSelect, TextInput } from './Field';
+import { newKey } from '../utils';
 import type { Contract, TabProps } from '../types';
-
-/** Opozorilo, ko do konca pogodbe ostane manj kot toliko dni. */
-const EXPIRY_WARNING_DAYS = 30;
-
-function ContractStatus({ contract }: { contract: Contract }) {
-    const { t } = useTranslation();
-    const today = new Date();
-    const start = new Date(contract.start_date);
-
-    if (differenceInCalendarDays(start, today) > 0) {
-        return <Badge variant="outline">{t('Future')}</Badge>;
-    }
-    if (!contract.end_date) {
-        return <Badge>{t('Valid')}</Badge>;
-    }
-    const daysLeft = differenceInCalendarDays(new Date(contract.end_date), today);
-    if (daysLeft < 0) {
-        return <Badge variant="secondary">{t('Expired')}</Badge>;
-    }
-    if (daysLeft <= EXPIRY_WARNING_DAYS) {
-        return <Badge variant="destructive">{t('Expires in :days days', { days: String(daysLeft) })}</Badge>;
-    }
-    return <Badge>{t('Valid')}</Badge>;
-}
 
 export default function ContractsTab({ value, onChange, errors, readOnly, options }: TabProps<Contract[]>) {
     const { t } = useTranslation();
@@ -42,7 +19,7 @@ export default function ContractsTab({ value, onChange, errors, readOnly, option
         onChange([
             {
                 id: null,
-                key: crypto.randomUUID(),
+                key: newKey(),
                 type: 'indefinite',
                 contract_number: null,
                 start_date: format(new Date(), 'yyyy-MM-dd'),
@@ -85,7 +62,12 @@ export default function ContractsTab({ value, onChange, errors, readOnly, option
                                     {typeOptions.find((o) => o.value === contract.type)?.label}
                                     {contract.contract_number && <span className="text-muted-foreground"> · {contract.contract_number}</span>}
                                 </span>
-                                <ContractStatus contract={contract} />
+                                <ExpiryBadge
+                                    validFrom={contract.start_date}
+                                    validTo={contract.end_date}
+                                    warningDays={options.expiryWarningDays}
+                                    openEndedLabel={t('Valid')}
+                                />
                             </div>
                             {!readOnly && (
                                 <Button

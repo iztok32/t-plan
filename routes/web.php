@@ -10,7 +10,9 @@ use App\Http\Controllers\Core\PermissionsController;
 use App\Http\Controllers\Core\RolesGroupController;
 use App\Http\Controllers\Core\RolesPermissionsController;
 use App\Http\Controllers\Core\UsersController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Employee\EmployeeCardController;
+use App\Http\Controllers\Employee\EmployeeFileController;
 use App\Http\Controllers\Employee\EmployeeListController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\ProfileController;
@@ -28,9 +30,7 @@ Route::get('/', function () {
     ]);
 });
 
-Route::get('/dashboard', function () {
-    return Inertia::render('Dashboard');
-})->middleware(['auth', 'verified'])->name('dashboard');
+Route::get('/dashboard', DashboardController::class)->middleware(['auth', 'verified'])->name('dashboard');
 
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
@@ -130,6 +130,7 @@ Route::middleware('auth')->group(function () {
         Route::get('employee-list/{employee}', [EmployeeCardController::class, 'show'])->name('employee-list.show');
         // Dovoljenja za posamezne sklope kartice preverja SaveEmployeeCardRequest.
         Route::put('employee-list/{employee}', [EmployeeCardController::class, 'update'])->name('employee-list.update');
+        Route::get('employee-list/{employee}/files/{media}', [EmployeeFileController::class, 'show'])->name('employee-list.files.show');
     });
     Route::middleware('permission:employee-list.create')->group(function () {
         Route::post('employee-list', [EmployeeListController::class, 'store'])->name('employee-list.store');
