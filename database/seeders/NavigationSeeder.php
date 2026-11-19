@@ -16,7 +16,7 @@ class NavigationSeeder extends Seeder
                 'parent_id' => null,
                 'type' => 'header',
                 'title_key' => 'Acme Inc',
-                'url' => '/dashbord',
+                'url' => '/dashboard',
                 'icon' => 'GalleryVerticalEnd',
                 'metadata' => json_encode(['plan' => 'Enterprise', 'is_logo' => true]),
                 'sort_order' => 1,
