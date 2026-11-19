@@ -1,5 +1,5 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import { Head, router, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useTranslation } from '@/lib/i18n';
 import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
@@ -25,54 +25,39 @@ import {
 import { Plus, Edit2, Trash2, Search, Check, X, UserX } from 'lucide-react';
 import { PageProps } from '@/types';
 import { Employee } from '@/types';
-import EmployeeForm from './Partials/EmployeeForm';
+import CreateEmployeeDialog from './Partials/CreateEmployeeDialog';
 
 interface Codebook { id: number; name: string; }
 
 interface Props {
     employees: Employee[];
     showInactive: boolean;
+    canViewContracts: boolean;
     departments: Codebook[];
     jobTitles: Codebook[];
 }
 
-const EMPLOYMENT_TYPE_LABELS: Record<string, string> = {
-    full_time: 'Polni delovni čas',
-    part_time: 'Skrajšan delovni čas',
-    contract: 'Podjemna pogodba',
-    temporary: 'Začasna zaposlitev',
-    other: 'Drugo',
+const CONTRACT_TYPE_LABELS: Record<string, string> = {
+    indefinite: 'Indefinite term',
+    fixed_term: 'Fixed term',
+    student: 'Student work',
+    service: 'Service contract',
+    agency: 'Agency work',
+    retiree: 'Retiree work',
 };
 
-export default function Index({ employees, showInactive, departments, jobTitles }: Props) {
+export default function Index({ employees, showInactive, canViewContracts, departments, jobTitles }: Props) {
     const { t } = useTranslation();
     const { auth } = usePage<PageProps>().props;
     const userPermissions = auth.user?.permissions || [];
 
     const canCreate = userPermissions.includes('employee-list.create');
-    const canEdit = userPermissions.includes('employee-list.edit');
     const canDelete = userPermissions.includes('employee-list.delete');
 
-    const [isFormOpen, setIsFormOpen] = useState(false);
-    const [editingEmployee, setEditingEmployee] = useState<Employee | undefined>(undefined);
+    const [isCreateOpen, setIsCreateOpen] = useState(false);
     const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
     const [employeeToDelete, setEmployeeToDelete] = useState<number | null>(null);
     const [searchQuery, setSearchQuery] = useState('');
-
-    const handleCreate = () => {
-        setEditingEmployee(undefined);
-        setIsFormOpen(true);
-    };
-
-    const handleEdit = (employee: Employee) => {
-        setEditingEmployee(employee);
-        setIsFormOpen(true);
-    };
-
-    const handleCloseForm = () => {
-        setIsFormOpen(false);
-        setEditingEmployee(undefined);
-    };
 
     const handleDelete = (id: number) => {
         setEmployeeToDelete(id);
@@ -102,8 +87,8 @@ export default function Index({ employees, showInactive, departments, jobTitles 
         return (
             e.full_name.toLowerCase().includes(q) ||
             e.employee_number.toLowerCase().includes(q) ||
-            (e.department ?? '').toLowerCase().includes(q) ||
-            (e.job_title ?? '').toLowerCase().includes(q) ||
+            (e.department_name ?? '').toLowerCase().includes(q) ||
+            (e.job_title_name ?? '').toLowerCase().includes(q) ||
             (e.email ?? '').toLowerCase().includes(q)
         );
     });
@@ -111,7 +96,7 @@ export default function Index({ employees, showInactive, departments, jobTitles 
     return (
         <AuthenticatedLayout
             header={
-                <h2 className="text-xl font-semibold leading-tight text-gray-800 dark:text-gray-200">
+                <h2 className="text-xl font-semibold leading-tight">
                     {t('Employee List')}
                 </h2>
             }
@@ -120,9 +105,9 @@ export default function Index({ employees, showInactive, departments, jobTitles 
 
             <div className="space-y-4">
                 <Card>
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+                    <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0 pb-4">
                         <CardTitle>{t('Employees')}</CardTitle>
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                             <div className="relative">
                                 <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
                                 <Input
@@ -143,7 +128,7 @@ export default function Index({ employees, showInactive, departments, jobTitles 
                                 {t('Inactive')}
                             </Button>
                             {canCreate && (
-                                <Button onClick={handleCreate} size="sm" className="gap-2">
+                                <Button onClick={() => setIsCreateOpen(true)} size="sm" className="gap-2">
                                     <Plus className="h-4 w-4" />
                                     {t('Add Employee')}
                                 </Button>
@@ -158,7 +143,7 @@ export default function Index({ employees, showInactive, departments, jobTitles 
                                     <TableHead>{t('Name')}</TableHead>
                                     <TableHead>{t('Department')}</TableHead>
                                     <TableHead>{t('Job Title')}</TableHead>
-                                    <TableHead>{t('Employment Type')}</TableHead>
+                                    {canViewContracts && <TableHead>{t('Contract type')}</TableHead>}
                                     <TableHead>{t('Phone')}</TableHead>
                                     <TableHead>{t('Status')}</TableHead>
                                     <TableHead className="text-right">{t('Actions')}</TableHead>
@@ -175,22 +160,30 @@ export default function Index({ employees, showInactive, departments, jobTitles 
                                                 {employee.employee_number}
                                             </TableCell>
                                             <TableCell>
-                                                <div className="font-medium">{employee.full_name}</div>
+                                                <Link href={route('employee-list.show', employee.id)} className="font-medium hover:underline">
+                                                    {employee.full_name}
+                                                </Link>
                                                 {employee.email && (
                                                     <div className="text-xs text-muted-foreground">{employee.email}</div>
                                                 )}
                                             </TableCell>
-                                                            <TableCell className="text-sm">
+                                            <TableCell className="text-sm">
                                                 {employee.department_name ?? <span className="text-muted-foreground">—</span>}
                                             </TableCell>
                                             <TableCell className="text-sm">
                                                 {employee.job_title_name ?? <span className="text-muted-foreground">—</span>}
                                             </TableCell>
-                                            <TableCell>
-                                                <Badge variant="outline" className="text-xs whitespace-nowrap">
-                                                    {t(EMPLOYMENT_TYPE_LABELS[employee.employment_type] ?? employee.employment_type)}
-                                                </Badge>
-                                            </TableCell>
+                                            {canViewContracts && (
+                                                <TableCell>
+                                                    {employee.contract_type ? (
+                                                        <Badge variant="outline" className="text-xs whitespace-nowrap">
+                                                            {t(CONTRACT_TYPE_LABELS[employee.contract_type])}
+                                                        </Badge>
+                                                    ) : (
+                                                        <span className="text-muted-foreground">—</span>
+                                                    )}
+                                                </TableCell>
+                                            )}
                                             <TableCell className="text-sm">
                                                 {employee.phone ?? <span className="text-muted-foreground">—</span>}
                                             </TableCell>
@@ -209,16 +202,11 @@ export default function Index({ employees, showInactive, departments, jobTitles 
                                             </TableCell>
                                             <TableCell className="text-right">
                                                 <div className="flex justify-end gap-1">
-                                                    {canEdit && (
-                                                        <Button
-                                                            variant="ghost"
-                                                            size="icon"
-                                                            onClick={() => handleEdit(employee)}
-                                                            title={t('Edit Employee')}
-                                                        >
+                                                    <Button variant="ghost" size="icon" asChild title={t('Open employee card')}>
+                                                        <Link href={route('employee-list.show', employee.id)}>
                                                             <Edit2 className="h-4 w-4" />
-                                                        </Button>
-                                                    )}
+                                                        </Link>
+                                                    </Button>
                                                     {canDelete && (
                                                         <Button
                                                             variant="ghost"
@@ -236,7 +224,7 @@ export default function Index({ employees, showInactive, departments, jobTitles 
                                     ))
                                 ) : (
                                     <TableRow>
-                                        <TableCell colSpan={8} className="text-center py-10 text-muted-foreground">
+                                        <TableCell colSpan={canViewContracts ? 8 : 7} className="text-center py-10 text-muted-foreground">
                                             {searchQuery
                                                 ? t('No employees match your search.')
                                                 : t('No employees found.')}
@@ -249,17 +237,12 @@ export default function Index({ employees, showInactive, departments, jobTitles 
                 </Card>
             </div>
 
-            {/* Full-screen form dialog */}
-            <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
-                <DialogContent className="max-w-5xl w-full h-[92vh] flex flex-col p-0 gap-0">
-                    <EmployeeForm
-                        employee={editingEmployee}
-                        departments={departments}
-                        jobTitles={jobTitles}
-                        onClose={handleCloseForm}
-                    />
-                </DialogContent>
-            </Dialog>
+            <CreateEmployeeDialog
+                open={isCreateOpen}
+                onOpenChange={setIsCreateOpen}
+                departments={departments}
+                jobTitles={jobTitles}
+            />
 
             {/* Delete confirmation */}
             <Dialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
