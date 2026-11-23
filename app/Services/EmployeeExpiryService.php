@@ -6,13 +6,14 @@ use App\Models\Employee;
 use App\Models\EmployeeContract;
 use App\Models\EmployeeDocument;
 use App\Models\EmployeeQualification;
+use App\Models\EmployeeWorkPermit;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
 /**
  * Zbere pretečene in kmalu potekajoče veljavnosti aktivnih zaposlenih:
- * pogodbe za določen čas, kvalifikacije in HR dokumente. Upošteva dovoljenja
+ * pogodbe za določen čas, kvalifikacije, HR dokumente in dovoljenja za delo. Upošteva dovoljenja
  * uporabnika in izpusti zapise, ki so že nadomeščeni z novejšimi.
  */
 class EmployeeExpiryService
@@ -37,11 +38,13 @@ class EmployeeExpiryService
 
         $withContracts = $user->hasPermission('employee-contracts.view');
         $withDocuments = $user->hasPermission('employee-documents.view');
+        $withPermits = $user->hasPermission('employee-permits.view');
 
         $employees = Employee::active()
             ->with('qualifications')
             ->when($withContracts, fn ($q) => $q->with('contracts'))
             ->when($withDocuments, fn ($q) => $q->with('documents.documentType'))
+            ->when($withPermits, fn ($q) => $q->with('workPermits'))
             ->get();
 
         $items = collect();
@@ -89,6 +92,18 @@ class EmployeeExpiryService
                         && ($o->valid_to === null || $o->valid_to->greaterThan($d->valid_to ?? $o->valid_to)));
                     if ($d->valid_to && ! $superseded) {
                         $add($e, 'document', $d->title, $d->valid_to);
+                    }
+                }
+            }
+
+            if ($withPermits) {
+                foreach ($e->workPermits as $p) {
+                    /** @var EmployeeWorkPermit $p */
+                    $superseded = $e->workPermits->contains(fn (EmployeeWorkPermit $o) => $o->id !== $p->id
+                        && $o->type === $p->type
+                        && ($o->valid_to === null || $o->valid_to->greaterThan($p->valid_to ?? $o->valid_to)));
+                    if ($p->valid_to && ! $superseded) {
+                        $add($e, 'permit', trim(__($p->type->label()).' '.$p->number), $p->valid_to);
                     }
                 }
             }

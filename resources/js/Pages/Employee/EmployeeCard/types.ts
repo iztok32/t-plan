@@ -100,12 +100,60 @@ export interface EmployeeDocument extends WithAttachment {
     notes: string | null;
 }
 
+export interface EmergencyContact {
+    id: number | null;
+    key?: string;
+    full_name: string;
+    relation: string | null;
+    phone: string;
+    is_primary: boolean;
+}
+
+export interface Child {
+    id: number | null;
+    key?: string;
+    full_name: string;
+    birth_date: string | null;
+}
+
+export interface FamilySection {
+    emergency_contacts: EmergencyContact[];
+    children: Child[];
+}
+
+export interface WorkPermit extends WithAttachment {
+    id: number | null;
+    key?: string;
+    type: string;
+    number: string | null;
+    issued_at: string | null;
+    valid_to: string | null;
+    notes: string | null;
+}
+
+export interface ForeignAssignment extends WithAttachment {
+    id: number | null;
+    key?: string;
+    country_id: number | null;
+    from_date: string;
+    to_date: string | null;
+    a1_number: string | null;
+    notes: string | null;
+}
+
+export interface PermitsSection {
+    work_permits: WorkPermit[];
+    assignments: ForeignAssignment[];
+}
+
 export interface CardSections {
     basic: BasicSection;
     personal?: PersonalSection;
     contracts?: Contract[];
     competences?: CompetencesSection;
     documents?: EmployeeDocument[];
+    family?: FamilySection;
+    permits?: PermitsSection;
 }
 
 export type SectionKey = keyof CardSections;
@@ -118,6 +166,7 @@ export interface CardOptions {
     countries: CountryOption[];
     contractTypes: { value: ContractType; label: string }[];
     educationLevels: { value: string; label: string }[];
+    workPermitTypes: { value: string; label: string }[];
     documentTypes: Option[];
     expiryWarningDays: number;
 }

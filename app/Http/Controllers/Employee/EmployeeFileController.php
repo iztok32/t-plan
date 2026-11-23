@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Employee;
 use App\Http\Controllers\Controller;
 use App\Models\Employee;
 use App\Models\EmployeeDocument;
+use App\Models\EmployeeForeignAssignment;
 use App\Models\EmployeeQualification;
+use App\Models\EmployeeWorkPermit;
 use Illuminate\Http\Request;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Symfony\Component\HttpFoundation\Response;
@@ -20,6 +22,8 @@ class EmployeeFileController extends Controller
     private const PERMISSIONS = [
         EmployeeQualification::class => 'employee-list.view',
         EmployeeDocument::class => 'employee-documents.view',
+        EmployeeWorkPermit::class => 'employee-permits.view',
+        EmployeeForeignAssignment::class => 'employee-permits.view',
     ];
 
     public function show(Request $request, Employee $employee, Media $media): Response

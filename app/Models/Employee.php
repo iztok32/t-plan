@@ -111,6 +111,26 @@ class Employee extends Model implements AuditableContract
         return $this->hasMany(EmployeeDocument::class)->orderByDesc('valid_from');
     }
 
+    public function emergencyContacts(): HasMany
+    {
+        return $this->hasMany(EmployeeEmergencyContact::class)->orderByDesc('is_primary')->orderBy('id');
+    }
+
+    public function children(): HasMany
+    {
+        return $this->hasMany(EmployeeChild::class)->orderBy('birth_date');
+    }
+
+    public function workPermits(): HasMany
+    {
+        return $this->hasMany(EmployeeWorkPermit::class)->orderByRaw('valid_to is null')->orderByDesc('valid_to');
+    }
+
+    public function foreignAssignments(): HasMany
+    {
+        return $this->hasMany(EmployeeForeignAssignment::class)->orderByDesc('from_date');
+    }
+
     public function attendanceDays(): HasMany
     {
         return $this->hasMany(AttendanceDay::class);

@@ -104,7 +104,7 @@ export interface Employee {
 export interface ExpiryItem {
     employee_id: number;
     employee_name: string;
-    kind: 'contract' | 'qualification' | 'document';
+    kind: 'contract' | 'qualification' | 'document' | 'permit';
     title: string;
     date: string;
     days_left: number;

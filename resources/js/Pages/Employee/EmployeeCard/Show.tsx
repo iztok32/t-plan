@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { ArrowLeft, Briefcase, FileText, GraduationCap, IdCard, Save, Undo2, User } from 'lucide-react';
+import { ArrowLeft, Briefcase, FileText, Globe, GraduationCap, IdCard, Save, Undo2, User, Users } from 'lucide-react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
@@ -12,6 +12,8 @@ import PersonalTab from './Partials/PersonalTab';
 import ContractsTab from './Partials/ContractsTab';
 import CompetencesTab from './Partials/CompetencesTab';
 import DocumentsTab from './Partials/DocumentsTab';
+import FamilyTab from './Partials/FamilyTab';
+import PermitsTab from './Partials/PermitsTab';
 import type {
     CardEmployee,
     CardErrors,
@@ -34,6 +36,8 @@ const TABS: { key: SectionKey; label: string; icon: typeof User }[] = [
     { key: 'contracts', label: 'Employment', icon: Briefcase },
     { key: 'competences', label: 'Competences', icon: GraduationCap },
     { key: 'documents', label: 'Documents', icon: FileText },
+    { key: 'family', label: 'Family and contacts', icon: Users },
+    { key: 'permits', label: 'Permits and assignments', icon: Globe },
 ];
 
 /** Primerjava brez polj, ki služijo le prikazu (ključ novih zapisov); datoteke po imenu in velikosti. */
@@ -218,6 +222,28 @@ export default function Show({ employee, sections, permissions, options }: Props
                                         onChange={(v) => setSection('documents', v)}
                                         errors={errors}
                                         readOnly={!permissions.documents.edit}
+                                        options={options}
+                                    />
+                                </TabsContent>
+                            )}
+                            {form.data.family && (
+                                <TabsContent value="family" className="mt-0">
+                                    <FamilyTab
+                                        value={form.data.family}
+                                        onChange={(v) => setSection('family', v)}
+                                        errors={errors}
+                                        readOnly={!permissions.family.edit}
+                                        options={options}
+                                    />
+                                </TabsContent>
+                            )}
+                            {form.data.permits && (
+                                <TabsContent value="permits" className="mt-0">
+                                    <PermitsTab
+                                        value={form.data.permits}
+                                        onChange={(v) => setSection('permits', v)}
+                                        errors={errors}
+                                        readOnly={!permissions.permits.edit}
                                         options={options}
                                     />
                                 </TabsContent>

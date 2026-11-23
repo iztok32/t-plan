@@ -4,6 +4,7 @@ namespace App\Http\Requests\Employee;
 
 use App\Enums\ContractType;
 use App\Enums\EducationLevel;
+use App\Enums\WorkPermitType;
 use App\Models\Employee;
 use App\Rules\Emso;
 use App\Rules\TaxNumber;
@@ -28,6 +29,8 @@ class SaveEmployeeCardRequest extends FormRequest
         'contracts' => ['employee-contracts.view', 'employee-contracts.edit'],
         'competences' => ['employee-list.edit'],
         'documents' => ['employee-documents.view', 'employee-documents.edit'],
+        'family' => ['employee-family.view', 'employee-family.edit'],
+        'permits' => ['employee-permits.view', 'employee-permits.edit'],
     ];
 
     /** Dovoljene vrste prilog in največja velikost (KB). */
@@ -46,6 +49,14 @@ class SaveEmployeeCardRequest extends FormRequest
             'competences' => fn () => [
                 'education' => $this->input('competences.education', []),
                 'qualifications' => $this->input('competences.qualifications', []),
+            ],
+            'family' => fn () => [
+                'emergency_contacts' => $this->input('family.emergency_contacts', []),
+                'children' => $this->input('family.children', []),
+            ],
+            'permits' => fn () => [
+                'work_permits' => $this->input('permits.work_permits', []),
+                'assignments' => $this->input('permits.assignments', []),
             ],
         ];
 
@@ -179,12 +190,62 @@ class SaveEmployeeCardRequest extends FormRequest
             ];
         }
 
+        if (in_array('family', $sections, true)) {
+            $rules += [
+                'family' => ['required', 'array'],
+                'family.emergency_contacts' => ['present', 'array'],
+                'family.emergency_contacts.*.id' => ['nullable', 'integer', Rule::exists('employee_emergency_contacts', 'id')->where('employee_id', $employee->id)->whereNull('deleted_at')],
+                'family.emergency_contacts.*.full_name' => ['required', 'string', 'max:150'],
+                'family.emergency_contacts.*.relation' => ['nullable', 'string', 'max:100'],
+                'family.emergency_contacts.*.phone' => ['required', 'string', 'max:30'],
+                'family.emergency_contacts.*.is_primary' => ['required', 'boolean'],
+                'family.children' => ['present', 'array'],
+                'family.children.*.id' => ['nullable', 'integer', Rule::exists('employee_children', 'id')->where('employee_id', $employee->id)->whereNull('deleted_at')],
+                'family.children.*.full_name' => ['required', 'string', 'max:150'],
+                'family.children.*.birth_date' => ['required', 'date', 'before_or_equal:today'],
+            ];
+        }
+
+        if (in_array('permits', $sections, true)) {
+            $rules += [
+                'permits' => ['required', 'array'],
+                'permits.work_permits' => ['present', 'array'],
+                'permits.work_permits.*.id' => ['nullable', 'integer', Rule::exists('employee_work_permits', 'id')->where('employee_id', $employee->id)->whereNull('deleted_at')],
+                'permits.work_permits.*.type' => ['required', Rule::enum(WorkPermitType::class)],
+                'permits.work_permits.*.number' => ['nullable', 'string', 'max:50'],
+                'permits.work_permits.*.issued_at' => ['nullable', 'date'],
+                'permits.work_permits.*.valid_to' => ['nullable', 'date', 'after_or_equal:permits.work_permits.*.issued_at'],
+                'permits.work_permits.*.notes' => ['nullable', 'string', 'max:2000'],
+                'permits.work_permits.*.file' => ['nullable', ...self::FILE_RULES],
+                'permits.work_permits.*.remove_file' => ['nullable', 'boolean'],
+                'permits.assignments' => ['present', 'array'],
+                'permits.assignments.*.id' => ['nullable', 'integer', Rule::exists('employee_foreign_assignments', 'id')->where('employee_id', $employee->id)->whereNull('deleted_at')],
+                'permits.assignments.*.country_id' => ['required', 'integer', 'exists:countries,id'],
+                'permits.assignments.*.from_date' => ['required', 'date'],
+                'permits.assignments.*.to_date' => ['required', 'date', 'after_or_equal:permits.assignments.*.from_date'],
+                'permits.assignments.*.a1_number' => ['nullable', 'string', 'max:50'],
+                'permits.assignments.*.notes' => ['nullable', 'string', 'max:2000'],
+                'permits.assignments.*.file' => ['nullable', ...self::FILE_RULES],
+                'permits.assignments.*.remove_file' => ['nullable', 'boolean'],
+            ];
+        }
+
         return $rules;
     }
 
     public function after(): array
     {
         return [
+            function (Validator $validator) {
+                if (! in_array('family', $this->sections(), true)) {
+                    return;
+                }
+                $primary = collect($this->input('family.emergency_contacts', []))
+                    ->filter(fn ($c) => filter_var($c['is_primary'] ?? false, FILTER_VALIDATE_BOOLEAN));
+                if ($primary->count() > 1) {
+                    $validator->errors()->add("family.emergency_contacts.{$primary->keys()->last()}.is_primary", __('Only one emergency contact can be primary.'));
+                }
+            },
             function (Validator $validator) {
                 // Nov dokument mora imeti datoteko, obstoječemu je ni mogoče le odstraniti.
                 if (! in_array('documents', $this->sections(), true)) {
@@ -253,6 +314,15 @@ class SaveEmployeeCardRequest extends FormRequest
             'documents.*.valid_from' => __('Valid from'),
             'documents.*.valid_to' => __('Valid until'),
             'documents.*.file' => __('File'),
+            'family.emergency_contacts.*.full_name' => __('Full name'),
+            'family.emergency_contacts.*.phone' => __('Phone'),
+            'family.children.*.full_name' => __('Full name'),
+            'family.children.*.birth_date' => __('Date of birth'),
+            'permits.work_permits.*.type' => __('Permit type'),
+            'permits.work_permits.*.valid_to' => __('Valid until'),
+            'permits.assignments.*.country_id' => __('Country'),
+            'permits.assignments.*.from_date' => __('From'),
+            'permits.assignments.*.to_date' => __('To'),
         ];
     }
 }

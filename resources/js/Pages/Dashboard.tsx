@@ -24,6 +24,7 @@ const KIND_LABELS: Record<ExpiryItem['kind'], string> = {
     contract: 'Contract',
     qualification: 'Certificate',
     document: 'Document',
+    permit: 'Permit',
 };
 
 export default function Dashboard({ expiries, expiryWarningDays }: Props) {

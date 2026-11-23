@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Employee;
 
 use App\Enums\ContractType;
 use App\Enums\EducationLevel;
+use App\Enums\WorkPermitType;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Employee\SaveEmployeeCardRequest;
 use App\Models\Country;
@@ -11,10 +12,14 @@ use App\Models\Department;
 use App\Models\DocumentType;
 use App\Models\Employee;
 use App\Models\EmployeeAddress;
+use App\Models\EmployeeChild;
 use App\Models\EmployeeContract;
 use App\Models\EmployeeDocument;
 use App\Models\EmployeeEducation;
+use App\Models\EmployeeEmergencyContact;
+use App\Models\EmployeeForeignAssignment;
 use App\Models\EmployeeQualification;
+use App\Models\EmployeeWorkPermit;
 use App\Models\JobTitle;
 use App\Services\EmployeeExpiryService;
 use Illuminate\Database\Eloquent\Model;
@@ -46,6 +51,8 @@ class EmployeeCardController extends Controller
             'contracts' => ['view' => $can('employee-contracts.view'), 'edit' => $can('employee-contracts.view') && $can('employee-contracts.edit')],
             'competences' => ['view' => true, 'edit' => $can('employee-list.edit')],
             'documents' => ['view' => $can('employee-documents.view'), 'edit' => $can('employee-documents.view') && $can('employee-documents.edit')],
+            'family' => ['view' => $can('employee-family.view'), 'edit' => $can('employee-family.view') && $can('employee-family.edit')],
+            'permits' => ['view' => $can('employee-permits.view'), 'edit' => $can('employee-permits.view') && $can('employee-permits.edit')],
         ];
 
         $employee->load(['department:id,name', 'jobTitle:id,name']);
@@ -60,6 +67,12 @@ class EmployeeCardController extends Controller
         $sections['competences'] = $this->competencesData($employee);
         if ($permissions['documents']['view']) {
             $sections['documents'] = $this->documentsData($employee);
+        }
+        if ($permissions['family']['view']) {
+            $sections['family'] = $this->familyData($employee);
+        }
+        if ($permissions['permits']['view']) {
+            $sections['permits'] = $this->permitsData($employee);
         }
 
         return Inertia::render('Employee/EmployeeCard/Show', [
@@ -76,8 +89,11 @@ class EmployeeCardController extends Controller
             'options' => [
                 'departments' => Department::active()->orderBy('name')->get(['id', 'name']),
                 'jobTitles' => JobTitle::active()->orderBy('name')->get(['id', 'name']),
-                'countries' => $permissions['personal']['view'] ? Country::active()->ordered()->get(['id', 'code', 'name']) : [],
+                'countries' => $permissions['personal']['view'] || $permissions['permits']['view']
+                    ? Country::active()->ordered()->get(['id', 'code', 'name'])
+                    : [],
                 'contractTypes' => ContractType::options(),
+                'workPermitTypes' => WorkPermitType::options(),
                 'educationLevels' => EducationLevel::options(),
                 'documentTypes' => $permissions['documents']['view']
                     ? DocumentType::active()->orderBy('name')->get(['id', 'name'])
@@ -107,6 +123,14 @@ class EmployeeCardController extends Controller
             }
             if (array_key_exists('documents', $validated)) {
                 $this->syncRows($employee->documents(), $validated['documents'], ['document_type_id', 'title', 'valid_from', 'valid_to', 'notes'], withAttachment: true);
+            }
+            if (isset($validated['family'])) {
+                $this->syncRows($employee->emergencyContacts(), $validated['family']['emergency_contacts'], ['full_name', 'relation', 'phone', 'is_primary']);
+                $this->syncRows($employee->children(), $validated['family']['children'], ['full_name', 'birth_date']);
+            }
+            if (isset($validated['permits'])) {
+                $this->syncRows($employee->workPermits(), $validated['permits']['work_permits'], ['type', 'number', 'issued_at', 'valid_to', 'notes'], withAttachment: true);
+                $this->syncRows($employee->foreignAssignments(), $validated['permits']['assignments'], ['country_id', 'from_date', 'to_date', 'a1_number', 'notes'], withAttachment: true);
             }
         });
 
@@ -251,6 +275,52 @@ class EmployeeCardController extends Controller
             'file' => null,
             'remove_file' => false,
         ])->values()->all();
+    }
+
+    private function familyData(Employee $e): array
+    {
+        return [
+            'emergency_contacts' => $e->emergencyContacts->map(fn (EmployeeEmergencyContact $c) => [
+                'id' => $c->id,
+                'full_name' => $c->full_name,
+                'relation' => $c->relation,
+                'phone' => $c->phone,
+                'is_primary' => $c->is_primary,
+            ])->values()->all(),
+            'children' => $e->children->map(fn (EmployeeChild $c) => [
+                'id' => $c->id,
+                'full_name' => $c->full_name,
+                'birth_date' => $c->birth_date->toDateString(),
+            ])->values()->all(),
+        ];
+    }
+
+    private function permitsData(Employee $e): array
+    {
+        return [
+            'work_permits' => $e->workPermits()->with('media')->get()->map(fn (EmployeeWorkPermit $p) => [
+                'id' => $p->id,
+                'type' => $p->type->value,
+                'number' => $p->number,
+                'issued_at' => $p->issued_at?->toDateString(),
+                'valid_to' => $p->valid_to?->toDateString(),
+                'notes' => $p->notes,
+                'attachment' => $this->attachmentData($e, $p),
+                'file' => null,
+                'remove_file' => false,
+            ])->values()->all(),
+            'assignments' => $e->foreignAssignments()->with('media')->get()->map(fn (EmployeeForeignAssignment $a) => [
+                'id' => $a->id,
+                'country_id' => $a->country_id,
+                'from_date' => $a->from_date->toDateString(),
+                'to_date' => $a->to_date->toDateString(),
+                'a1_number' => $a->a1_number,
+                'notes' => $a->notes,
+                'attachment' => $this->attachmentData($e, $a),
+                'file' => null,
+                'remove_file' => false,
+            ])->values()->all(),
+        ];
     }
 
     private function basicData(Employee $e): array
