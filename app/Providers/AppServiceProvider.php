@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Models\User;
+use App\Observers\UserDirectoryObserver;
 use App\Settings\SettingsManager;
 use App\Settings\SettingsRegistry;
 use Illuminate\Support\Facades\Vite;
@@ -24,5 +26,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Vite::prefetch(concurrency: 3);
+
+        User::observe(UserDirectoryObserver::class);
     }
 }

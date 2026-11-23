@@ -35,4 +35,11 @@ return [
         ],
     ],
 
+    // Imenik podjetij (t-plan-imenik): mobilna aplikacija po e-pošti najde to namestitev.
+    // Brez URL-ja in ključa je sinhronizacija izklopljena.
+    'directory' => [
+        'url' => env('DIRECTORY_URL'),
+        'key' => env('DIRECTORY_API_KEY'),
+    ],
+
 ];
