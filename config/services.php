@@ -42,4 +42,9 @@ return [
         'key' => env('DIRECTORY_API_KEY'),
     ],
 
+    // Mobilna aplikacija: življenjska doba žetona po prijavi (dni). Po izteku se je treba ponovno prijaviti.
+    'mobile' => [
+        'token_lifetime_days' => (int) env('MOBILE_TOKEN_LIFETIME_DAYS', 90),
+    ],
+
 ];

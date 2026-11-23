@@ -37,6 +37,38 @@ class MobileAuthTest extends TestCase
         ]);
     }
 
+    public function test_token_expires_after_configured_lifetime(): void
+    {
+        config(['services.mobile.token_lifetime_days' => 30]);
+        $user = User::factory()->create(['is_active' => true]);
+
+        $token = $this->postJson('/api/mobile/login', [
+            'email' => $user->email,
+            'password' => 'password',
+            'device_name' => 'Test phone',
+        ])->assertOk()->assertJsonStructure(['expires_at'])->json('token');
+
+        $stored = $user->tokens()->first();
+        $this->assertTrue($stored->expires_at->between(now()->addDays(30)->subMinute(), now()->addDays(30)->addMinute()));
+
+        $this->withToken($token)->getJson('/api/mobile/me')->assertOk();
+
+        $this->travel(31)->days();
+        $this->app['auth']->forgetGuards();
+        $this->withToken($token)->getJson('/api/mobile/me')->assertUnauthorized();
+    }
+
+    public function test_logout_with_session_cookie_does_not_fail(): void
+    {
+        $user = User::factory()->create(['is_active' => true]);
+
+        // Prijava prek seje (TransientToken) nima žetona za preklic.
+        $this->actingAs($user, 'web')
+            ->withHeader('Referer', config('app.url'))
+            ->postJson('/api/mobile/logout')
+            ->assertSuccessful();
+    }
+
     public function test_login_fails_with_wrong_password(): void
     {
         $user = User::factory()->create(['is_active' => true]);

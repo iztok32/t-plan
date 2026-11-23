@@ -24,7 +24,9 @@ class DirectorySyncCommand extends Command
 
         try {
             $status = $directory->status();
-            $this->info("Povezano z imenikom kot: {$status['name']} ({$status['base_url']})");
+            $name = $status['name'] ?? '?';
+            $baseUrl = $status['base_url'] ?? config('services.directory.url');
+            $this->info("Povezano z imenikom kot: {$name} ({$baseUrl})");
 
             if ($this->option('check')) {
                 return self::SUCCESS;

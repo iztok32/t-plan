@@ -8,6 +8,7 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Laravel\Sanctum\PersonalAccessToken;
 
 class AuthController extends Controller
 {
@@ -33,10 +34,12 @@ class AuthController extends Controller
     {
         $user = $request->authenticate();
 
-        $token = $user->createToken($request->string('device_name'))->plainTextToken;
+        $expiresAt = now()->addDays(config('services.mobile.token_lifetime_days'));
+        $token = $user->createToken($request->string('device_name'), ['*'], $expiresAt)->plainTextToken;
 
         return response()->json([
             'token' => $token,
+            'expires_at' => $expiresAt->toIso8601String(),
             'user' => $this->userPayload($user),
         ]);
     }
@@ -48,7 +51,11 @@ class AuthController extends Controller
 
     public function logout(Request $request): Response
     {
-        $request->user()->currentAccessToken()->delete();
+        // Pri prijavi s piškotkom (TransientToken) ni žetona za preklic.
+        $token = $request->user()->currentAccessToken();
+        if ($token instanceof PersonalAccessToken) {
+            $token->delete();
+        }
 
         return response()->noContent();
     }
