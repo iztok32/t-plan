@@ -99,6 +99,8 @@ export interface Employee {
     is_active: boolean;
     /** Število pretečenih in kmalu potekajočih veljavnosti (pogodbe, certifikati, dokumenti). */
     alerts: { expired: number; expiring: number };
+    /** Obvezni sklopi kartice, ki niso izpolnjeni. */
+    missing: string[];
 }
 
 export interface ExpiryItem {

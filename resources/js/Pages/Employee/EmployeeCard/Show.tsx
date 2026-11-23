@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { ArrowLeft, Briefcase, FileText, Globe, GraduationCap, IdCard, Save, Undo2, User, Users } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Briefcase, FileText, Globe, GraduationCap, History, IdCard, Save, Undo2, User, Users } from 'lucide-react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import { Alert, AlertDescription, AlertTitle } from '@/Components/ui/alert';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent } from '@/Components/ui/card';
@@ -14,11 +15,14 @@ import CompetencesTab from './Partials/CompetencesTab';
 import DocumentsTab from './Partials/DocumentsTab';
 import FamilyTab from './Partials/FamilyTab';
 import PermitsTab from './Partials/PermitsTab';
+import HistoryTab from './Partials/HistoryTab';
+import { MISSING_HINTS, SECTION_LABELS } from './sections';
 import type {
     CardEmployee,
     CardErrors,
     CardOptions,
     CardSections,
+    HistoryEntry,
     SectionKey,
     SectionPermission,
 } from './types';
@@ -28,16 +32,22 @@ interface Props {
     sections: CardSections;
     permissions: Record<SectionKey, SectionPermission>;
     options: CardOptions;
+    /** Obvezni sklopi, ki niso izpolnjeni. */
+    missing: string[];
+    /** Naloži se šele ob odprtju zavihka Zgodovina. */
+    history?: HistoryEntry[];
 }
 
-const TABS: { key: SectionKey; label: string; icon: typeof User }[] = [
-    { key: 'basic', label: 'Basic information', icon: User },
-    { key: 'personal', label: 'Personal data', icon: IdCard },
-    { key: 'contracts', label: 'Employment', icon: Briefcase },
-    { key: 'competences', label: 'Competences', icon: GraduationCap },
-    { key: 'documents', label: 'Documents', icon: FileText },
-    { key: 'family', label: 'Family and contacts', icon: Users },
-    { key: 'permits', label: 'Permits and assignments', icon: Globe },
+const HISTORY_TAB = 'history';
+
+const TABS: { key: SectionKey; icon: typeof User }[] = [
+    { key: 'basic', icon: User },
+    { key: 'personal', icon: IdCard },
+    { key: 'contracts', icon: Briefcase },
+    { key: 'competences', icon: GraduationCap },
+    { key: 'documents', icon: FileText },
+    { key: 'family', icon: Users },
+    { key: 'permits', icon: Globe },
 ];
 
 /** Primerjava brez polj, ki služijo le prikazu (ključ novih zapisov); datoteke po imenu in velikosti. */
@@ -48,10 +58,17 @@ const serialize = (value: unknown) =>
         return v;
     });
 
-export default function Show({ employee, sections, permissions, options }: Props) {
+export default function Show({ employee, sections, permissions, options, missing, history }: Props) {
     const { t } = useTranslation();
     const [baseline, setBaseline] = useState<CardSections>(sections);
-    const [activeTab, setActiveTab] = useState<SectionKey>('basic');
+    const [activeTab, setActiveTab] = useState<string>('basic');
+
+    const changeTab = (tab: string) => {
+        setActiveTab(tab);
+        if (tab === HISTORY_TAB) {
+            router.reload({ only: ['history'] });
+        }
+    };
     const form = useForm<CardSections>(structuredClone(sections));
     const errors = form.errors as CardErrors;
 
@@ -72,7 +89,8 @@ export default function Show({ employee, sections, permissions, options }: Props
         const onBeforeUnload = (e: BeforeUnloadEvent) => e.preventDefault();
         const removeInertiaListener = router.on('before', (event) => {
             const visit = event.detail.visit;
-            if (visit.method === 'get' && !window.confirm(t('You have unsaved changes. Leave without saving?'))) {
+            const isPartialReload = visit.only.length > 0;
+            if (visit.method === 'get' && !isPartialReload && !window.confirm(t('You have unsaved changes. Leave without saving?'))) {
                 event.preventDefault();
             }
         });
@@ -108,7 +126,7 @@ export default function Show({ employee, sections, permissions, options }: Props
                 const firstWithError = visibleTabs.find((tab) =>
                     Object.keys(errs).some((e) => e.startsWith(`${tab.key}.`) || e === tab.key),
                 );
-                if (firstWithError) setActiveTab(firstWithError.key);
+                if (firstWithError) changeTab(firstWithError.key);
             },
         });
     };
@@ -156,19 +174,44 @@ export default function Show({ employee, sections, permissions, options }: Props
                     </CardContent>
                 </Card>
 
-                <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as SectionKey)}>
+                {missing.length > 0 && (
+                    <Alert>
+                        <AlertTriangle className="h-4 w-4" />
+                        <AlertTitle>{t('Required information is missing')}</AlertTitle>
+                        <AlertDescription>
+                            <ul className="list-disc pl-4">
+                                {missing.map((section) => (
+                                    <li key={section}>
+                                        <button type="button" className="hover:underline" onClick={() => changeTab(section)}>
+                                            {t(SECTION_LABELS[section])}
+                                        </button>
+                                        {MISSING_HINTS[section] && <span className="text-muted-foreground">: {t(MISSING_HINTS[section])}</span>}
+                                    </li>
+                                ))}
+                            </ul>
+                        </AlertDescription>
+                    </Alert>
+                )}
+
+                <Tabs value={activeTab} onValueChange={changeTab}>
                     <TabsList className="flex-wrap h-auto">
-                        {visibleTabs.map(({ key, label, icon: Icon }) => (
+                        {visibleTabs.map(({ key, icon: Icon }) => (
                             <TabsTrigger key={key} value={key} className="gap-2">
                                 <Icon className="h-4 w-4" />
-                                {t(label)}
+                                {t(SECTION_LABELS[key])}
                                 {sectionHasErrors(key) ? (
                                     <span className="h-2 w-2 rounded-full bg-destructive" aria-label={t('Contains errors')} />
                                 ) : dirtySections.includes(key) ? (
                                     <span className="h-2 w-2 rounded-full bg-primary" aria-label={t('Unsaved changes')} />
+                                ) : missing.includes(key) ? (
+                                    <AlertTriangle className="h-3.5 w-3.5 text-destructive" aria-label={t('Required information is missing')} />
                                 ) : null}
                             </TabsTrigger>
                         ))}
+                        <TabsTrigger value={HISTORY_TAB} className="gap-2">
+                            <History className="h-4 w-4" />
+                            {t('History')}
+                        </TabsTrigger>
                     </TabsList>
 
                     <Card className="mt-2">
@@ -248,6 +291,9 @@ export default function Show({ employee, sections, permissions, options }: Props
                                     />
                                 </TabsContent>
                             )}
+                            <TabsContent value={HISTORY_TAB} className="mt-0">
+                                <HistoryTab entries={history} options={options} />
+                            </TabsContent>
                         </CardContent>
                     </Card>
                 </Tabs>
@@ -258,7 +304,7 @@ export default function Show({ employee, sections, permissions, options }: Props
                         <p className="text-sm text-muted-foreground">
                             {t('Unsaved changes')}:{' '}
                             <span className="text-foreground">
-                                {dirtySections.map((key) => t(TABS.find((tab) => tab.key === key)!.label)).join(', ')}
+                                {dirtySections.map((key) => t(SECTION_LABELS[key])).join(', ')}
                             </span>
                         </p>
                         <div className="flex gap-2">

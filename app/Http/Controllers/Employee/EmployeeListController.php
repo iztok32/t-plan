@@ -7,17 +7,19 @@ use App\Http\Requests\Employee\StoreEmployeeRequest;
 use App\Models\Department;
 use App\Models\Employee;
 use App\Models\JobTitle;
+use App\Services\EmployeeCompletenessService;
 use App\Services\EmployeeExpiryService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
 class EmployeeListController extends Controller
 {
-    public function index(Request $request, EmployeeExpiryService $expiry)
+    public function index(Request $request, EmployeeExpiryService $expiry, EmployeeCompletenessService $completeness)
     {
         $showInactive = $request->boolean('show_inactive', false);
         $canViewContracts = $request->user()->hasPermission('employee-contracts.view');
         $alerts = $expiry->items($request->user())->groupBy('employee_id');
+        $checkedSections = $completeness->checkedSections($request->user());
 
         $query = Employee::with(['department', 'jobTitle'])
             ->when($canViewContracts, fn ($q) => $q->with('currentContract'))
@@ -28,7 +30,10 @@ class EmployeeListController extends Controller
             $query->where('is_active', true);
         }
 
-        $employees = $query->get()->map(fn (Employee $e) => [
+        $employees = $query->get();
+        $completeness->load($employees, $checkedSections);
+
+        $employees = $employees->map(fn (Employee $e) => [
             'id' => $e->id,
             'employee_number' => $e->employee_number,
             'full_name' => $e->full_name,
@@ -42,6 +47,7 @@ class EmployeeListController extends Controller
                 'expired' => $alerts->get($e->id)?->where('status', EmployeeExpiryService::EXPIRED)->count() ?? 0,
                 'expiring' => $alerts->get($e->id)?->where('status', EmployeeExpiryService::EXPIRING)->count() ?? 0,
             ],
+            'missing' => $completeness->missing($e, $checkedSections),
         ]);
 
         return Inertia::render('Employee/EmployeeList/Index', [

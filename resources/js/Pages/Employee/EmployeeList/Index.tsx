@@ -22,7 +22,8 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/Components/ui/dialog';
-import { Plus, Edit2, Trash2, Search, Check, X, UserX, AlertTriangle, Clock } from 'lucide-react';
+import { Plus, Edit2, Trash2, Search, Check, X, UserX, AlertTriangle, Clock, FileWarning } from 'lucide-react';
+import { SECTION_LABELS } from '@/Pages/Employee/EmployeeCard/sections';
 import { PageProps } from '@/types';
 import { Employee } from '@/types';
 import CreateEmployeeDialog from './Partials/CreateEmployeeDialog';
@@ -58,6 +59,8 @@ export default function Index({ employees, showInactive, canViewContracts, depar
     const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
     const [employeeToDelete, setEmployeeToDelete] = useState<number | null>(null);
     const [searchQuery, setSearchQuery] = useState('');
+    const [onlyIncomplete, setOnlyIncomplete] = useState(false);
+    const incompleteCount = employees.filter((e) => e.missing.length > 0).length;
 
     const handleDelete = (id: number) => {
         setEmployeeToDelete(id);
@@ -83,6 +86,7 @@ export default function Index({ employees, showInactive, canViewContracts, depar
     };
 
     const filteredEmployees = employees.filter((e) => {
+        if (onlyIncomplete && e.missing.length === 0) return false;
         const q = searchQuery.toLowerCase();
         return (
             e.full_name.toLowerCase().includes(q) ||
@@ -126,6 +130,17 @@ export default function Index({ employees, showInactive, canViewContracts, depar
                             >
                                 <UserX className="h-4 w-4" />
                                 {t('Inactive')}
+                            </Button>
+                            <Button
+                                variant={onlyIncomplete ? 'secondary' : 'outline'}
+                                size="sm"
+                                className="gap-2"
+                                onClick={() => setOnlyIncomplete(!onlyIncomplete)}
+                                title={t('Show only employees with missing required information')}
+                            >
+                                <FileWarning className="h-4 w-4" />
+                                {t('Incomplete')}
+                                <Badge variant={incompleteCount > 0 ? 'destructive' : 'secondary'} className="px-1.5">{incompleteCount}</Badge>
                             </Button>
                             {canCreate && (
                                 <Button onClick={() => setIsCreateOpen(true)} size="sm" className="gap-2">
@@ -202,7 +217,17 @@ export default function Index({ employees, showInactive, canViewContracts, depar
                                                             {employee.alerts.expiring}
                                                         </Badge>
                                                     )}
-                                                    {employee.alerts.expired + employee.alerts.expiring === 0 && (
+                                                    {employee.missing.length > 0 && (
+                                                        <Badge
+                                                            variant="outline"
+                                                            className="gap-1 border-destructive text-destructive"
+                                                            title={`${t('Required information is missing')}: ${employee.missing.map((s) => t(SECTION_LABELS[s])).join(', ')}`}
+                                                        >
+                                                            <FileWarning className="h-3 w-3" />
+                                                            {employee.missing.length}
+                                                        </Badge>
+                                                    )}
+                                                    {employee.alerts.expired + employee.alerts.expiring + employee.missing.length === 0 && (
                                                         <span className="text-muted-foreground">—</span>
                                                     )}
                                                 </div>

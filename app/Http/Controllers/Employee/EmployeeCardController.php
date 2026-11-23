@@ -21,7 +21,10 @@ use App\Models\EmployeeForeignAssignment;
 use App\Models\EmployeeQualification;
 use App\Models\EmployeeWorkPermit;
 use App\Models\JobTitle;
+use App\Services\EmployeeCompletenessService;
 use App\Services\EmployeeExpiryService;
+use App\Services\EmployeeHistoryService;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\RedirectResponse;
@@ -38,7 +41,11 @@ use Spatie\MediaLibrary\HasMedia;
  */
 class EmployeeCardController extends Controller
 {
-    public function __construct(private readonly EmployeeExpiryService $expiry) {}
+    public function __construct(
+        private readonly EmployeeExpiryService $expiry,
+        private readonly EmployeeCompletenessService $completeness,
+        private readonly EmployeeHistoryService $history,
+    ) {}
 
     public function show(Request $request, Employee $employee): Response
     {
@@ -75,7 +82,12 @@ class EmployeeCardController extends Controller
             $sections['permits'] = $this->permitsData($employee);
         }
 
+        $checkedSections = $this->completeness->checkedSections($user);
+        $this->completeness->load(new EloquentCollection([$employee]), $checkedSections);
+
         return Inertia::render('Employee/EmployeeCard/Show', [
+            'missing' => $this->completeness->missing($employee, $checkedSections),
+            'history' => Inertia::optional(fn () => $this->history->for($employee, $user)),
             'employee' => [
                 'id' => $employee->id,
                 'full_name' => $employee->full_name,

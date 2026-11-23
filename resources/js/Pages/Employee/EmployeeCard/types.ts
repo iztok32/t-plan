@@ -182,6 +182,16 @@ export interface CardEmployee {
 
 export type CardErrors = Record<string, string>;
 
+export interface HistoryEntry {
+    id: string;
+    date: string;
+    user: string | null;
+    event: 'created' | 'updated' | 'deleted' | 'restored';
+    section: string;
+    record: string;
+    changes: { field: string; old: unknown; new: unknown }[];
+}
+
 export interface TabProps<T> {
     value: T;
     onChange: (value: T) => void;
