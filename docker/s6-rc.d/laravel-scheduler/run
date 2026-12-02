@@ -1,0 +1,4 @@
+#!/command/with-contenv sh
+# Laravelov razporejevalnik (routes/console.php) teče v istem vsebniku kot spletni strežnik
+cd /var/www/html || exit 1
+exec php artisan schedule:work --no-interaction

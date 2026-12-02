@@ -50,3 +50,6 @@ Homestead.json
 .idea/
 .DS_Store
 Thumbs.db
+
+# Dokploy API (lokalno, ni v gitu)
+.env.deploy

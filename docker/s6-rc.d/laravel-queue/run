@@ -1,0 +1,4 @@
+#!/command/with-contenv sh
+# Queue worker (QUEUE_CONNECTION=database, npr. SyncUserToDirectory, medijske pretvorbe)
+cd /var/www/html || exit 1
+exec php artisan queue:work --tries=3 --max-time=3600 --no-interaction
